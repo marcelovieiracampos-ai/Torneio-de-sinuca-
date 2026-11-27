@@ -118,7 +118,6 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
 </header>
 <main>
   <div id="banner" class="banner"></div>
-  <div id="pwWarn" class="banner"></div>
   <div id="champ" class="champ"></div>
   <nav role="tablist">
     <button role="tab" data-tab="cls" aria-selected="true">Tabela</button>
@@ -348,7 +347,7 @@ function buildMatchRow(scope,id,a,b){
   lab.appendChild(d);
   var st=el("span","st");
   meta.appendChild(lab);meta.appendChild(st);
-  wrap.appendChild(line);wrap.appendChild(meta);
+  wrap.appendChild(meta);wrap.appendChild(line);
   return {root:wrap,pa:pa,pb:pb,ia:ia,ib:ib,d:d,st:st,a:a,b:b};
 }
 function buildRounds(){
@@ -650,10 +649,6 @@ function drawMode(){
   else{m.textContent="Somente leitura";m.className="badge";}
   $("btnLogin").hidden=!(backend&&backend.canLogin&&!hasSession);
   $("btnLogout").hidden=!(backend&&backend.canLogin&&hasSession);
-  var w=$("pwWarn");
-  var warn=!!(admin&&backend&&backend.isDefaultPassword&&backend.isDefaultPassword());
-  w.textContent=warn?"Você está usando a senha padrão (1234). Troque na aba Torneio, em \"Trocar senha do administrador\".":"";
-  w.className="banner"+(warn?" show":"");
 }
 function drawSelect(){
   var s=$("tsel");s.textContent="";
