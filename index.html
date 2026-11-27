@@ -109,9 +109,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
     <button id="btnLogout" class="hbtn" hidden>Sair</button>
   </div>
   <form id="login" hidden>
-    <label class="lbl" style="margin-top:0">E-mail</label>
-    <input id="lgEmail" class="fld" type="email" autocomplete="username">
-    <label class="lbl">Senha</label>
+    <label class="lbl" style="margin-top:0" for="lgPass">Senha do administrador</label>
     <input id="lgPass" class="fld" type="password" autocomplete="current-password">
     <div class="btns"><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lgCancel">Cancelar</button></div>
     <div id="lgMsg" class="msg"></div>
@@ -120,6 +118,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
 </header>
 <main>
   <div id="banner" class="banner"></div>
+  <div id="pwWarn" class="banner"></div>
   <div id="champ" class="champ"></div>
   <nav role="tablist">
     <button role="tab" data-tab="cls" aria-selected="true">Tabela</button>
@@ -197,6 +196,19 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
         </div>
         <div id="dMsg" class="msg"></div>
         <p class="note" style="margin-top:12px">A lista começa com os jogadores do último torneio. Adicione ou remova nomes e crie o próximo torneio; o anterior continua salvo no histórico. Entre 4 e 20 jogadores.</p>
+      </div>
+    </div>
+    <div class="card" id="pwCard" hidden>
+      <h2>Trocar senha do administrador</h2>
+      <div class="pad">
+        <label class="lbl" for="pwOld" style="margin-top:0">Senha atual</label>
+        <input id="pwOld" class="fld" type="password" autocomplete="current-password">
+        <label class="lbl" for="pwNew">Nova senha (mínimo 4 caracteres)</label>
+        <input id="pwNew" class="fld" type="password" autocomplete="new-password">
+        <label class="lbl" for="pwNew2">Repetir nova senha</label>
+        <input id="pwNew2" class="fld" type="password" autocomplete="new-password">
+        <div class="btns"><button class="btn pri" id="btnPw" type="button">Trocar senha</button></div>
+        <div id="pwMsg" class="msg"></div>
       </div>
     </div>
   </section>
@@ -498,6 +510,7 @@ function drawDraft(){
 function drawCfg(){
   var c=cur();
   $("tabCfg").hidden=!admin;
+  $("pwCard").hidden=!(admin&&backend&&backend.canLogin);
   $("curCard").hidden=!(admin&&c);
   if(admin&&c){
     $("curName").textContent=c.nome;
@@ -606,7 +619,7 @@ function flush(){
         if(!ids.length)break;
         var t=dirty[ids[0]];delete dirty[ids[0]];
         try{await backend.save(clone(t));setBanner("");}
-        catch(err){setBanner("Não foi possível salvar agora. Verifique a conexão e tente de novo.","err");}
+        catch(err){var em=err&&err.message?err.message:"";setBanner(em.indexOf("senha_invalida")>=0?"Sessão de administrador inválida. Saia e entre de novo.":"Não foi possível salvar agora. "+em,"err");}
       }
     }finally{
       writing=false;
@@ -637,7 +650,10 @@ function drawMode(){
   else{m.textContent="Somente leitura";m.className="badge";}
   $("btnLogin").hidden=!(backend&&backend.canLogin&&!hasSession);
   $("btnLogout").hidden=!(backend&&backend.canLogin&&hasSession);
-  if(hasSession&&!admin&&ready)setBanner("Esta conta não é a do administrador. Use a conta de Marcelo para editar.","err");
+  var w=$("pwWarn");
+  var warn=!!(admin&&backend&&backend.isDefaultPassword&&backend.isDefaultPassword());
+  w.textContent=warn?"Você está usando a senha padrão (1234). Troque na aba Torneio, em \"Trocar senha do administrador\".":"";
+  w.className="banner"+(warn?" show":"");
 }
 function drawSelect(){
   var s=$("tsel");s.textContent="";
@@ -665,15 +681,25 @@ $("btnSavePl").addEventListener("click",savePlayers);
 $("btnArch").addEventListener("click",archive);
 $("btnReopen").addEventListener("click",reopen);
 $("btnDel").addEventListener("click",delTournament);
-$("btnLogin").addEventListener("click",function(){$("login").hidden=false;$("lgEmail").focus();});
+$("btnLogin").addEventListener("click",function(){$("login").hidden=false;$("lgPass").focus();});
 $("lgCancel").addEventListener("click",function(){$("login").hidden=true;});
 $("btnLogout").addEventListener("click",function(){if(backend&&backend.logout)backend.logout();});
 $("login").addEventListener("submit",async function(e){
   e.preventDefault();
   $("lgMsg").textContent="Entrando…";
-  var r=await backend.login($("lgEmail").value.trim(),$("lgPass").value);
+  var r=await backend.login($("lgPass").value);
   if(r&&r.ok){$("login").hidden=true;$("lgMsg").textContent="";$("lgPass").value="";}
-  else $("lgMsg").textContent="E-mail ou senha incorretos.";
+  else $("lgMsg").textContent=(r&&r.error)?("Erro: "+r.error):"Senha incorreta.";
+});
+$("btnPw").addEventListener("click",async function(){
+  var a=$("pwOld").value,n=$("pwNew").value,n2=$("pwNew2").value;
+  if(n.length<4){msg("pwMsg","A nova senha precisa ter pelo menos 4 caracteres.");return;}
+  if(n!==n2){msg("pwMsg","As senhas novas não são iguais.");return;}
+  if(n===a){msg("pwMsg","A nova senha deve ser diferente da atual.");return;}
+  msg("pwMsg","Trocando…",true);
+  var r=await backend.changePassword(a,n);
+  if(r.ok){msg("pwMsg","Senha trocada com sucesso.",true);$("pwOld").value="";$("pwNew").value="";$("pwNew2").value="";}
+  else msg("pwMsg",r.error||"Não foi possível trocar a senha.");
 });
 
 buildKO();redraw();
@@ -708,39 +734,60 @@ function loadScript(src){
 async function supaBackend(cfg){
   if(!window.supabase)await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
   var sb=window.supabase.createClient(cfg.url,cfg.anonKey);
-  var adminEmail=(cfg.adminEmail||"").toLowerCase();
+  var pwd=null,adminCb=function(){};
+  try{pwd=sessionStorage.getItem("torneio_pw");}catch(e){}
+  function remember(p){pwd=p;try{if(p)sessionStorage.setItem("torneio_pw",p);else sessionStorage.removeItem("torneio_pw");}catch(e){}}
   function fromRow(r){
     return {id:r.id,nome:r.nome,status:r.status,jogadores:r.jogadores||[],m:r.m||{},k:r.k||{},
       podio:r.podio||null,criadoEm:Date.parse(r.criado_em)||0,finalizadoEm:r.finalizado_em?Date.parse(r.finalizado_em):null};
+  }
+  function toRow(t){
+    return {id:t.id,nome:t.nome,status:t.status,jogadores:t.jogadores,m:t.m,k:t.k,podio:t.podio,
+      criado_em:new Date(t.criadoEm).toISOString(),finalizado_em:t.finalizadoEm?new Date(t.finalizadoEm).toISOString():null};
   }
   async function load(cb,err){
     var q=await sb.from("torneios").select("*").order("criado_em",{ascending:false});
     if(q.error){if(err)err(q.error);return;}
     cb((q.data||[]).map(fromRow));
   }
+  async function check(p){
+    var r=await sb.rpc("validar_senha",{p_senha:p});
+    if(r.error)return {ok:false,error:r.error.message};
+    return {ok:r.data===true,error:null};
+  }
   return {
     canLogin:true,
+    isDefaultPassword:function(){return pwd==="1234";},
     onAdmin:async function(cb){
-      function upd(s){
-        var em=s&&s.user&&s.user.email?s.user.email.toLowerCase():"";
-        cb(!!em&&em===adminEmail,!!s);
-      }
-      var cur=await sb.auth.getSession();upd(cur.data&&cur.data.session);
-      sb.auth.onAuthStateChange(function(_e,s){upd(s);});
+      adminCb=cb;
+      if(pwd){var c=await check(pwd);if(c.ok){cb(true,true);return;}remember(null);}
+      cb(false,false);
     },
     subscribe:function(cb,err){
       load(cb,err);
-      sb.channel("torneios").on("postgres_changes",{event:"*",schema:"public",table:"torneios"},function(){load(cb,err);}).subscribe();
-      setInterval(function(){if(!document.hidden)load(cb,err);},30000);
+      try{sb.channel("torneios").on("postgres_changes",{event:"*",schema:"public",table:"torneios"},function(){load(cb,err);}).subscribe();}catch(e){}
+      setInterval(function(){if(!document.hidden)load(cb,err);},15000);
     },
     save:async function(t){
-      var r=await sb.from("torneios").upsert({id:t.id,nome:t.nome,status:t.status,jogadores:t.jogadores,m:t.m,k:t.k,podio:t.podio,
-        criado_em:new Date(t.criadoEm).toISOString(),finalizado_em:t.finalizadoEm?new Date(t.finalizadoEm).toISOString():null});
+      var r=await sb.rpc("salvar_torneio",{p_senha:pwd,p:toRow(t)});
       if(r.error)throw r.error;
     },
-    remove:async function(id){var r=await sb.from("torneios").delete().eq("id",id);if(r.error)throw r.error;},
-    login:async function(email,pass){var r=await sb.auth.signInWithPassword({email:email,password:pass});return {ok:!r.error};},
-    logout:function(){return sb.auth.signOut();}
+    remove:async function(id){
+      var r=await sb.rpc("excluir_torneio",{p_senha:pwd,p_id:id});
+      if(r.error)throw r.error;
+    },
+    login:async function(p){
+      var c=await check(p);
+      if(c.ok){remember(p);adminCb(true,true);return {ok:true};}
+      return {ok:false,error:c.error};
+    },
+    logout:function(){remember(null);adminCb(false,false);},
+    changePassword:async function(atual,nova){
+      var r=await sb.rpc("trocar_senha",{p_atual:atual,p_nova:nova});
+      if(r.error)return {ok:false,error:r.error.message};
+      if(r.data!==true)return {ok:false,error:"Senha atual incorreta."};
+      remember(nova);adminCb(true,true);return {ok:true};
+    }
   };
 }
 
@@ -765,8 +812,8 @@ async function supaBackend(cfg){
   backend=be;
   be.onAdmin(function(a,sess){admin=a;hasSession=sess;redraw();});
   var timer=setTimeout(function(){setBanner("Aguardando os dados do torneio… a conexão pode estar lenta.");},10000);
-  be.subscribe(function(list){clearTimeout(timer);setBanner("");applyList(list);},function(){
-    clearTimeout(timer);ready=true;redraw();setBanner("Não foi possível ler os dados do torneio.","err");
+  be.subscribe(function(list){clearTimeout(timer);setBanner("");applyList(list);},function(e){
+    clearTimeout(timer);ready=true;redraw();setBanner("Não foi possível ler os dados do torneio"+(e&&e.message?": "+e.message:"."),"err");
   });
 })();
 })();
