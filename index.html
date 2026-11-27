@@ -70,6 +70,15 @@ input:disabled{background:#f3f0e4;color:var(--ink);opacity:1;border-color:#e4dfc
 .drow{display:flex;justify-content:center}
 .match .st{text-align:center}
 .st:empty{display:none}
+input[type=number].s-and,input[type=number].s-and:disabled{background:#fff3c4;border-color:#e3c65a}
+input[type=number].s-fim,input[type=number].s-fim:disabled{background:#d9f2e2;border-color:#86c79c}
+input[type=number].s-inv,input[type=number].s-inv:disabled{background:#fde0dd;border-color:#e0968f}
+.st.and{color:#8a6d00;font-weight:600}
+.lgd{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lg{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #cfc9b3;background:#fff;color:var(--ink)}
+.lg.a{background:#fff3c4;border-color:#e3c65a}
+.lg.f{background:#d9f2e2;border-color:#86c79c}
+.lg.i{background:#fde0dd;border-color:#e0968f}
 .lockrow{display:flex;flex-direction:column;align-items:center;gap:8px}
 .ask{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
 .ask input{width:130px;padding:8px;border:1px solid #cfc9b3;border-radius:8px;font-size:14px;background:#fff}
@@ -165,6 +174,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
 
   <section id="p-jog" class="panel">
     <div class="filter"><select id="fplayer" aria-label="Filtrar por jogador"></select></div>
+    <div class="lgd"><span class="lg">Pendente</span><span class="lg a">Em andamento</span><span class="lg f">Finalizada</span><span class="lg i">Inválido</span></div>
     <div id="rounds"></div>
   </section>
 
@@ -422,6 +432,13 @@ function buildRounds(){
     rd.appendChild(card);rd._card=card;box.appendChild(rd);
   });
 }
+function paint(o,state){
+  var cls=state==="ok"?"s-fim":state==="andamento"?"s-and":state==="invalido"?"s-inv":"";
+  [o.ia,o.ib].forEach(function(i){
+    i.classList.remove("s-fim","s-and","s-inv");
+    if(cls)i.classList.add(cls);
+  });
+}
 function lockUI(o,finished){
   var show=editable()&&finished;
   o.lock.hidden=!show;
@@ -444,10 +461,11 @@ function drawMatches(){
     o.ia.disabled=o.ib.disabled=o.d.disabled=!ed||lk;
     o.pa.className="pl a"+(r&&r.w===0?" w":"");
     o.pb.className="pl b"+(r&&r.w===1?" w":"");
-    if(r){o.st.className="st ok";o.st.textContent="Vitória de "+nm(r.w===0?o.a:o.b);}
+    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vitória de "+nm(r.w===0?o.a:o.b);}
     else if(scoreState(e,3)==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a 3";}
-    else if(scoreState(e,3)==="andamento"){o.st.className="st";o.st.textContent="Em andamento";}
+    else if(scoreState(e,3)==="andamento"){o.st.className="st and";o.st.textContent="Em andamento";}
     else{o.st.className="st";o.st.textContent="";}
+    paint(o,scoreState(e,3));
     lockUI(o,!!r);
   });
   applyFilter();
@@ -494,13 +512,14 @@ function drawKO(){
     o.pa.className="pl a"+(r&&r.w===pr[0]?" w":"");
     o.pb.className="pl b"+(r&&r.w===pr[1]?" w":"");
     var stale=pr&&!fresh&&e&&(isNum(e.a)||isNum(e.b));
-    if(r){o.st.className="st ok";o.st.textContent="Vencedor: "+nm(r.w);}
+    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vencedor: "+nm(r.w);}
     else if(fresh&&scoreState(e,KO_T[k.id])==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a "+KO_T[k.id];}
-    else if(fresh&&scoreState(e,KO_T[k.id])==="andamento"){o.st.className="st";o.st.textContent="Em andamento";}
+    else if(fresh&&scoreState(e,KO_T[k.id])==="andamento"){o.st.className="st and";o.st.textContent="Em andamento";}
     else if(stale){o.st.className="st bad";o.st.textContent="Confronto mudou: lance o placar de novo";}
     else if(!groupDone){o.st.className="st";o.st.textContent="Aguardando a primeira fase";}
     else if(!pr){o.st.className="st";o.st.textContent="Aguardando as semifinais";}
     else{o.st.className="st";o.st.textContent="";}
+    paint(o,fresh?scoreState(e,KO_T[k.id]):"vazio");
     lockUI(o,!!r);
   });
   var pod=$("podium"),champ=$("champ"),p=podioNow();
