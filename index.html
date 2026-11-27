@@ -19,8 +19,8 @@ header p{margin:4px 0 10px;font-size:13px;opacity:.85}
 .hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15)}
 .badge.admin{background:var(--gold);color:#2b2200}
-.hbtn{font:600 12px inherit;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff}
-#tsel{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;font:600 14px inherit;background:#fff;color:var(--ink)}
+.hbtn{font:600 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff}
+#tsel{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:0;font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;color:var(--ink)}
 main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .banner{margin:10px 0;padding:10px 12px;border-radius:10px;font-size:13px;background:var(--warn);border:1px solid #ecd98a;display:none}
 .banner.show{display:block}
@@ -28,7 +28,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .champ{display:none;margin:10px 0;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#f2d36b,#c9a227);color:#2b2200;font-weight:700;text-align:center}
 .champ.show{display:block}
 nav{display:flex;gap:5px;margin:12px 0;position:sticky;top:0;background:var(--cream);padding:6px 0;z-index:5}
-nav button{flex:1;padding:10px 2px;border:1px solid var(--line);background:var(--card);border-radius:10px;font:600 12.5px inherit;color:var(--mute)}
+nav button{flex:1;padding:10px 2px;border:1px solid var(--line);background:var(--card);border-radius:10px;font:600 12.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--mute)}
 nav button[aria-selected="true"]{background:var(--felt);color:#fff;border-color:var(--felt)}
 section.panel{display:none}
 section.panel.on{display:block}
@@ -53,21 +53,22 @@ details{margin:0 0 12px;background:var(--card);border:1px solid var(--line);bord
 details summary{font-weight:600;cursor:pointer}
 details ul{margin:8px 0 0;padding-left:18px;line-height:1.5}
 .filter{margin-bottom:10px}
-.filter select,.fld{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:14px inherit;color:var(--ink)}
+.filter select,.fld{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
 .rd h3{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--felt)}
 .rd h3 small{text-transform:none;letter-spacing:0;color:var(--mute);font-weight:500;margin-left:6px}
 .match{padding:10px 12px;border-bottom:1px solid #efead9;display:grid;gap:8px}
 .match:last-child{border-bottom:0}
 .line{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:6px}
-.pl{font-size:14px;overflow-wrap:anywhere;line-height:1.2}
+.pl{font-size:15px;font-weight:600;overflow-wrap:anywhere;line-height:1.2;min-width:0}
 .pl.a{text-align:right}
-.pl.w{font-weight:800;color:var(--win)}
+.pl.w{color:var(--win)}
 .x{color:var(--mute);font-size:13px}
-input[type=number]{width:46px;padding:8px 2px;text-align:center;font:700 16px inherit;border:1px solid #cfc9b3;border-radius:8px;background:#fff;-moz-appearance:textfield;color:var(--ink)}
+input[type=number]{width:50px;padding:8px 2px;text-align:center;font:700 18px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1px solid #cfc9b3;border-radius:8px;background:#fff;-moz-appearance:textfield;color:var(--ink)}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-input[type=date]{padding:6px 8px;border:1px solid #cfc9b3;border-radius:8px;background:#fff;font:13px inherit;color:var(--ink);max-width:100%}
+input[type=date]{width:150px;padding:5px 6px;text-align:center;border:1px solid #cfc9b3;border-radius:8px;background:#fff;font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);max-width:100%}
 input:disabled{background:#f3f0e4;color:var(--ink);opacity:1;border-color:#e4dfcf}
-.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.meta{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.meta label.st{display:flex;align-items:center;justify-content:center;gap:6px}
 .st{font-size:12px;color:var(--mute)}
 .st.ok{color:var(--win);font-weight:600}
 .st.bad{color:var(--bad);font-weight:600}
@@ -78,7 +79,7 @@ input:disabled{background:#f3f0e4;color:var(--ink);opacity:1;border-color:#e4dfc
 .podium div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .podium b{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
 .podium .g{background:linear-gradient(135deg,#fbefb8,#f2d36b);border-color:#d9b948}
-.btn{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 14px inherit;color:var(--ink)}
+.btn{padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
 .btn.pri{background:var(--felt);border-color:var(--felt);color:#fff}
 .btn.danger{color:var(--bad);border-color:#e3b5b1}
 .btn:disabled{opacity:.5}
@@ -109,7 +110,9 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
     <button id="btnLogout" class="hbtn" hidden>Sair</button>
   </div>
   <form id="login" hidden>
-    <label class="lbl" style="margin-top:0" for="lgPass">Senha do administrador</label>
+    <label class="lbl" style="margin-top:0" for="lgNome">Administrador</label>
+    <select id="lgNome" class="fld"><option>Marcelo</option><option>Gardino</option></select>
+    <label class="lbl" for="lgPass">Senha</label>
     <input id="lgPass" class="fld" type="password" autocomplete="current-password">
     <div class="btns"><button class="btn pri" type="submit">Entrar</button><button class="btn" type="button" id="lgCancel">Cancelar</button></div>
     <div id="lgMsg" class="msg"></div>
@@ -145,7 +148,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
         <li>Desempate: 1º saldo de frames (placar), 2º frames pró, 3º ordem alfabética.</li>
         <li>Os 4 melhores jogam as semifinais: 1º × 4º e 2º × 3º.</li>
         <li>Vencedores disputam a final; perdedores disputam o 3º lugar.</li>
-        <li>Somente o administrador (Marcelo) lança placares, datas e jogadores.</li>
+        <li>Somente os administradores (Marcelo e Gardino) lançam placares, datas e jogadores.</li>
       </ul>
     </details>
   </section>
@@ -645,7 +648,7 @@ function setBanner(m,kind){
 function drawMode(){
   var m=$("mode");
   if(!ready){m.textContent="Carregando…";m.className="badge";}
-  else if(admin){m.textContent="Modo administrador · Marcelo";m.className="badge admin";}
+  else if(admin){m.textContent="Modo administrador · "+(backend&&backend.adminName?backend.adminName():"Marcelo");m.className="badge admin";}
   else{m.textContent="Somente leitura";m.className="badge";}
   $("btnLogin").hidden=!(backend&&backend.canLogin&&!hasSession);
   $("btnLogout").hidden=!(backend&&backend.canLogin&&hasSession);
@@ -682,7 +685,7 @@ $("btnLogout").addEventListener("click",function(){if(backend&&backend.logout)ba
 $("login").addEventListener("submit",async function(e){
   e.preventDefault();
   $("lgMsg").textContent="Entrando…";
-  var r=await backend.login($("lgPass").value);
+  var r=await backend.login($("lgNome").value,$("lgPass").value);
   if(r&&r.ok){$("login").hidden=true;$("lgMsg").textContent="";$("lgPass").value="";}
   else $("lgMsg").textContent=(r&&r.error)?("Erro: "+r.error):"Senha incorreta.";
 });
@@ -709,6 +712,7 @@ function claudeBackend(db,user){
   }
   return {
     canLogin:false,
+    adminName:function(){return "Marcelo";},
     onAdmin:async function(cb){var a=false;try{a=user?!!(await user.isOwner()):false;}catch(e){}cb(a,false);},
     subscribe:function(cb,err){
       return col.onSnapshot(function(snap){cb(snap.docs.map(function(d){return fromDoc(d.id,d.data()||{});}));},err);
@@ -729,9 +733,15 @@ function loadScript(src){
 async function supaBackend(cfg){
   if(!window.supabase)await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
   var sb=window.supabase.createClient(cfg.url,cfg.anonKey);
-  var pwd=null,adminCb=function(){};
-  try{pwd=sessionStorage.getItem("torneio_pw");}catch(e){}
-  function remember(p){pwd=p;try{if(p)sessionStorage.setItem("torneio_pw",p);else sessionStorage.removeItem("torneio_pw");}catch(e){}}
+  var pwd=null,nome=null,adminCb=function(){};
+  try{pwd=sessionStorage.getItem("torneio_pw");nome=sessionStorage.getItem("torneio_nome");}catch(e){}
+  function remember(n,p){
+    nome=n;pwd=p;
+    try{
+      if(n&&p){sessionStorage.setItem("torneio_pw",p);sessionStorage.setItem("torneio_nome",n);}
+      else{sessionStorage.removeItem("torneio_pw");sessionStorage.removeItem("torneio_nome");}
+    }catch(e){}
+  }
   function fromRow(r){
     return {id:r.id,nome:r.nome,status:r.status,jogadores:r.jogadores||[],m:r.m||{},k:r.k||{},
       podio:r.podio||null,criadoEm:Date.parse(r.criado_em)||0,finalizadoEm:r.finalizado_em?Date.parse(r.finalizado_em):null};
@@ -745,17 +755,17 @@ async function supaBackend(cfg){
     if(q.error){if(err)err(q.error);return;}
     cb((q.data||[]).map(fromRow));
   }
-  async function check(p){
-    var r=await sb.rpc("validar_senha",{p_senha:p});
+  async function check(n,p){
+    var r=await sb.rpc("validar_senha",{p_nome:n,p_senha:p});
     if(r.error)return {ok:false,error:r.error.message};
     return {ok:r.data===true,error:null};
   }
   return {
     canLogin:true,
-    isDefaultPassword:function(){return pwd==="1234";},
+    adminName:function(){return nome||"";},
     onAdmin:async function(cb){
       adminCb=cb;
-      if(pwd){var c=await check(pwd);if(c.ok){cb(true,true);return;}remember(null);}
+      if(pwd&&nome){var c=await check(nome,pwd);if(c.ok){cb(true,true);return;}remember(null,null);}
       cb(false,false);
     },
     subscribe:function(cb,err){
@@ -764,24 +774,24 @@ async function supaBackend(cfg){
       setInterval(function(){if(!document.hidden)load(cb,err);},15000);
     },
     save:async function(t){
-      var r=await sb.rpc("salvar_torneio",{p_senha:pwd,p:toRow(t)});
+      var r=await sb.rpc("salvar_torneio",{p_nome:nome,p_senha:pwd,p:toRow(t)});
       if(r.error)throw r.error;
     },
     remove:async function(id){
-      var r=await sb.rpc("excluir_torneio",{p_senha:pwd,p_id:id});
+      var r=await sb.rpc("excluir_torneio",{p_nome:nome,p_senha:pwd,p_id:id});
       if(r.error)throw r.error;
     },
-    login:async function(p){
-      var c=await check(p);
-      if(c.ok){remember(p);adminCb(true,true);return {ok:true};}
+    login:async function(n,p){
+      var c=await check(n,p);
+      if(c.ok){remember(n,p);adminCb(true,true);return {ok:true};}
       return {ok:false,error:c.error};
     },
-    logout:function(){remember(null);adminCb(false,false);},
+    logout:function(){remember(null,null);adminCb(false,false);},
     changePassword:async function(atual,nova){
-      var r=await sb.rpc("trocar_senha",{p_atual:atual,p_nova:nova});
+      var r=await sb.rpc("trocar_senha",{p_nome:nome,p_atual:atual,p_nova:nova});
       if(r.error)return {ok:false,error:r.error.message};
       if(r.data!==true)return {ok:false,error:"Senha atual incorreta."};
-      remember(nova);adminCb(true,true);return {ok:true};
+      remember(nome,nova);adminCb(true,true);return {ok:true};
     }
   };
 }
