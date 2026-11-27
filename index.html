@@ -70,6 +70,10 @@ input:disabled{background:#f3f0e4;color:var(--ink);opacity:1;border-color:#e4dfc
 .drow{display:flex;justify-content:center}
 .match .st{text-align:center}
 .st:empty{display:none}
+.lockrow{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ask{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.ask input{width:130px;padding:8px;border:1px solid #cfc9b3;border-radius:8px;font-size:14px;background:#fff}
+.btn.sm{padding:8px 12px;font-size:13px}
 .st{font-size:12px;color:var(--mute)}
 .st.ok{color:var(--win);font-weight:600}
 .st.bad{color:var(--bad);font-weight:600}
@@ -145,6 +149,11 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
       <summary>Regras do torneio</summary>
       <ul>
         <li>Todos os jogadores se enfrentam uma vez.</li>
+        <li><b>Primeira fase:</b> vence o jogo quem ganhar <b>3 partidas</b> primeiro (3×0, 3×1 ou 3×2).</li>
+        <li><b>Semifinais:</b> vence quem ganhar <b>5 partidas</b> primeiro.</li>
+        <li><b>Final:</b> vence quem ganhar <b>7 partidas</b> primeiro.</li>
+        <li><b>Disputa do 3º lugar:</b> vence quem ganhar 5 partidas primeiro.</li>
+        <li>Jogo terminado fica travado. O administrador só edita informando a senha.</li>
         <li>Cada vitória vale <b>3 pontos</b>; derrota vale 0. Empate de placar não é aceito.</li>
         <li>Desempate: 1º saldo de frames (placar), 2º frames pró, 3º ordem alfabética.</li>
         <li>Os 4 melhores jogam as semifinais: 1º × 4º e 2º × 3º.</li>
@@ -216,7 +225,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
     </div>
   </section>
 </main>
-<footer>Placar = frames ganhos por cada jogador. SG = FP − FC.</footer>
+<footer>Placar = partidas (frames) ganhas por cada jogador. SG = FP − FC.</footer>
 
 <script>window.SUPABASE_CONFIG={"url":"https://jffanzrxmpjaguecsipx.supabase.co","anonKey":"sb_publishable_XDc5RR1_yXm408zq2NSjlg_rmlE3yP7"};</script>
 <script>
@@ -229,6 +238,8 @@ var KO=[
   {id:"final",title:"Final",sub:"Vencedor da SF1 × vencedor da SF2"},
   {id:"third",title:"Disputa do 3º lugar",sub:"Perdedor da SF1 × perdedor da SF2"}
 ];
+var KO_T={sf1:5,sf2:5,third:5,final:7};
+var unlocked={};
 var T=[],curId=null,admin=false,hasSession=false,ready=false,backend=null;
 var rows=[],played=0,total=0,groupDone=false,pairs={},koR={};
 var draft={nome:"",jogadores:[]},draftInit=false;
@@ -267,9 +278,21 @@ function makeRounds(N){
 }
 
 /* ---------- cálculo ---------- */
-function res(e){
-  if(!e||!isNum(e.a)||!isNum(e.b)||e.a===e.b)return null;
+function scoreState(e,t){
+  var a=e&&isNum(e.a)?e.a:null,b=e&&isNum(e.b)?e.b:null;
+  if(a===null&&b===null)return "vazio";
+  if((a!==null&&a>t)||(b!==null&&b>t)||(a===t&&b===t))return "invalido";
+  if(a===t&&b!==null&&b<t)return "ok";
+  if(b===t&&a!==null&&a<t)return "ok";
+  return "andamento";
+}
+function res(e,t){
+  if(scoreState(e,t)!=="ok")return null;
   return {w:e.a>e.b?0:1};
+}
+function isFinished(scope,id){
+  var c=cur();if(!c)return false;
+  return scope==="m"?!!res(c.m[id],3):!!koRes(id);
 }
 function koFresh(id){
   var c=cur(),e=c&&c.k[id],pr=pairs[id];
@@ -278,9 +301,9 @@ function koFresh(id){
 function koRes(id){
   var c=cur(),pr=pairs[id];
   if(!c||!groupDone||!pr||!koFresh(id))return null;
-  var e=c.k[id];
-  if(!isNum(e.a)||!isNum(e.b)||e.a===e.b)return null;
-  return e.a>e.b?{w:pr[0],l:pr[1]}:{w:pr[1],l:pr[0]};
+  var r=res(c.k[id],KO_T[id]);
+  if(!r)return null;
+  return r.w===0?{w:pr[0],l:pr[1]}:{w:pr[1],l:pr[0]};
 }
 function compute(){
   var c=cur();
@@ -290,7 +313,7 @@ function compute(){
   total=N*(N-1)/2;
   var t=c.jogadores.map(function(n,i){return {i:i,n:n,j:0,v:0,d:0,fp:0,fc:0,pts:0,sg:0};});
   for(var i=0;i<N;i++)for(var j=i+1;j<N;j++){
-    var e=c.m[key(i,j)],r=res(e);
+    var e=c.m[key(i,j)],r=res(e,3);
     if(!r)continue;
     played++;
     t[i].j++;t[j].j++;
@@ -342,15 +365,37 @@ function buildMatchRow(scope,id,a,b){
   var wrap=el("div","match");
   var line=el("div","line");
   var pa=el("span","pl a"),pb=el("span","pl b");
-  function num(f,lab){var i=el("input");i.type="number";i.min="0";i.inputMode="numeric";i.dataset.f=f;i.dataset.s=scope;i.dataset.id=id;i.setAttribute("aria-label",lab);return i;}
+  function num(f,lab){var i=el("input");i.type="number";i.min="0";i.max=String(scope==="m"?3:KO_T[id]);i.inputMode="numeric";i.dataset.f=f;i.dataset.s=scope;i.dataset.id=id;i.setAttribute("aria-label",lab);return i;}
   var ia=num("a","Placar do jogador da esquerda"),ib=num("b","Placar do jogador da direita");
   line.appendChild(pa);line.appendChild(ia);line.appendChild(el("span","x","×"));line.appendChild(ib);line.appendChild(pb);
   var meta=el("div","drow");
   var d=el("input");d.type="date";d.dataset.f="d";d.dataset.s=scope;d.dataset.id=id;d.setAttribute("aria-label","Data do jogo");
   meta.appendChild(d);
   var st=el("div","st");
-  wrap.appendChild(meta);wrap.appendChild(line);wrap.appendChild(st);
-  return {root:wrap,pa:pa,pb:pb,ia:ia,ib:ib,d:d,st:st,a:a,b:b};
+  var lock=el("div","lockrow");lock.hidden=true;
+  var bU=el("button","btn sm","🔒 Editar jogo");bU.type="button";
+  var ask=el("div","ask");ask.hidden=true;
+  var pw=el("input");pw.type="password";pw.placeholder="Senha";pw.setAttribute("autocomplete","current-password");
+  var bOk=el("button","btn sm pri","Liberar");bOk.type="button";
+  var bNo=el("button","btn sm","Cancelar");bNo.type="button";
+  ask.appendChild(pw);ask.appendChild(bOk);ask.appendChild(bNo);
+  var am=el("div","msg");
+  var bR=el("button","btn sm","🔓 Travar de novo");bR.type="button";bR.hidden=true;
+  lock.appendChild(bU);lock.appendChild(ask);lock.appendChild(am);lock.appendChild(bR);
+  wrap.appendChild(meta);wrap.appendChild(line);wrap.appendChild(st);wrap.appendChild(lock);
+  var o={root:wrap,pa:pa,pb:pb,ia:ia,ib:ib,d:d,st:st,a:a,b:b,lock:lock,bU:bU,ask:ask,bR:bR,open:false,key:scope+":"+id};
+  bU.addEventListener("click",function(){
+    if(!backend||!backend.verify){unlocked[o.key]=true;redraw();return;}
+    o.open=true;am.textContent="";pw.value="";redraw();pw.focus();
+  });
+  bOk.addEventListener("click",async function(){
+    var r=await backend.verify(pw.value);
+    if(r&&r.ok){o.open=false;pw.value="";am.textContent="";unlocked[o.key]=true;redraw();}
+    else am.textContent=(r&&r.error)?("Erro: "+r.error):"Senha incorreta.";
+  });
+  bNo.addEventListener("click",function(){o.open=false;pw.value="";am.textContent="";redraw();});
+  bR.addEventListener("click",function(){delete unlocked[o.key];redraw();});
+  return o;
 }
 function buildRounds(){
   var c=cur();
@@ -377,6 +422,15 @@ function buildRounds(){
     rd.appendChild(card);rd._card=card;box.appendChild(rd);
   });
 }
+function lockUI(o,finished){
+  var show=editable()&&finished;
+  o.lock.hidden=!show;
+  if(!show)return;
+  var un=!!unlocked[o.key];
+  o.bU.hidden=un||o.open;
+  o.ask.hidden=!(o.open&&!un);
+  o.bR.hidden=!un;
+}
 function setVal(inp,v){
   if(document.activeElement===inp)return;
   var s=(v===null||v===undefined)?"":String(v);
@@ -385,14 +439,16 @@ function setVal(inp,v){
 function drawMatches(){
   var c=cur(),ed=editable();
   Object.keys(matchEls).forEach(function(k){
-    var o=matchEls[k],e=(c&&c.m[k])||{},r=res(e);
+    var o=matchEls[k],e=(c&&c.m[k])||{},r=res(e,3),lk=!!r&&!unlocked["m:"+k];
     setVal(o.ia,e.a);setVal(o.ib,e.b);setVal(o.d,e.d);
-    o.ia.disabled=o.ib.disabled=o.d.disabled=!ed;
+    o.ia.disabled=o.ib.disabled=o.d.disabled=!ed||lk;
     o.pa.className="pl a"+(r&&r.w===0?" w":"");
     o.pb.className="pl b"+(r&&r.w===1?" w":"");
     if(r){o.st.className="st ok";o.st.textContent="Vitória de "+nm(r.w===0?o.a:o.b);}
-    else if(isNum(e.a)&&isNum(e.b)&&e.a===e.b){o.st.className="st bad";o.st.textContent="Empate não é permitido";}
+    else if(scoreState(e,3)==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a 3";}
+    else if(scoreState(e,3)==="andamento"){o.st.className="st";o.st.textContent="Em andamento";}
     else{o.st.className="st";o.st.textContent="";}
+    lockUI(o,!!r);
   });
   applyFilter();
 }
@@ -432,18 +488,20 @@ function drawKO(){
     o.pa.textContent=pr?nm(pr[0]):"A definir";
     o.pb.textContent=pr?nm(pr[1]):"A definir";
     setVal(o.ia,fresh?e.a:null);setVal(o.ib,fresh?e.b:null);setVal(o.d,e.d);
-    o.ia.disabled=o.ib.disabled=!(ed&&groupDone&&!!pr);
-    o.d.disabled=!ed;
-    var r=koRes(k.id);
+    var r=koRes(k.id),lk=!!r&&!unlocked["k:"+k.id];
+    o.ia.disabled=o.ib.disabled=!(ed&&groupDone&&!!pr)||lk;
+    o.d.disabled=!ed||lk;
     o.pa.className="pl a"+(r&&r.w===pr[0]?" w":"");
     o.pb.className="pl b"+(r&&r.w===pr[1]?" w":"");
     var stale=pr&&!fresh&&e&&(isNum(e.a)||isNum(e.b));
     if(r){o.st.className="st ok";o.st.textContent="Vencedor: "+nm(r.w);}
-    else if(fresh&&isNum(e.a)&&isNum(e.b)&&e.a===e.b){o.st.className="st bad";o.st.textContent="Empate não é permitido";}
+    else if(fresh&&scoreState(e,KO_T[k.id])==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a "+KO_T[k.id];}
+    else if(fresh&&scoreState(e,KO_T[k.id])==="andamento"){o.st.className="st";o.st.textContent="Em andamento";}
     else if(stale){o.st.className="st bad";o.st.textContent="Confronto mudou: lance o placar de novo";}
     else if(!groupDone){o.st.className="st";o.st.textContent="Aguardando a primeira fase";}
     else if(!pr){o.st.className="st";o.st.textContent="Aguardando as semifinais";}
     else{o.st.className="st";o.st.textContent="";}
+    lockUI(o,!!r);
   });
   var pod=$("podium"),champ=$("champ"),p=podioNow();
   if(p){
@@ -588,6 +646,7 @@ function onChange(t){
   if(!editable()||!ready||!c)return;
   var scope=t.dataset.s,id=t.dataset.id,f=t.dataset.f;
   if(!scope||!f)return;
+  if(!unlocked[scope+":"+id]&&isFinished(scope,id)){redraw();return;}
   var v;
   if(f==="d")v=t.value||null;
   else{v=t.value===""?null:parseInt(t.value,10);if(v!==null&&(isNaN(v)||v<0))v=null;}
@@ -670,7 +729,7 @@ function showTab(name){
 }
 document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab);});});
 $("fplayer").addEventListener("change",applyFilter);
-$("tsel").addEventListener("change",function(){curId=this.value;redraw();});
+$("tsel").addEventListener("change",function(){curId=this.value;unlocked={};redraw();});
 $("dAdd").addEventListener("click",addPlayer);
 $("dPlayer").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addPlayer();}});
 $("btnCreate").addEventListener("click",createTournament);
@@ -680,7 +739,7 @@ $("btnReopen").addEventListener("click",reopen);
 $("btnDel").addEventListener("click",delTournament);
 $("btnLogin").addEventListener("click",function(){$("login").hidden=false;$("lgPass").focus();});
 $("lgCancel").addEventListener("click",function(){$("login").hidden=true;});
-$("btnLogout").addEventListener("click",function(){if(backend&&backend.logout)backend.logout();});
+$("btnLogout").addEventListener("click",function(){unlocked={};if(backend&&backend.logout)backend.logout();});
 $("login").addEventListener("submit",async function(e){
   e.preventDefault();
   $("lgMsg").textContent="Entrando…";
@@ -762,6 +821,7 @@ async function supaBackend(cfg){
   return {
     canLogin:true,
     adminName:function(){return nome||"";},
+    verify:function(p){return check(nome,p);},
     onAdmin:async function(cb){
       adminCb=cb;
       if(pwd&&nome){var c=await check(nome,pwd);if(c.ok){cb(true,true);return;}remember(null,null);}
