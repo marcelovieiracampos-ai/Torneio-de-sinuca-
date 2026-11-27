@@ -58,17 +58,18 @@ details ul{margin:8px 0 0;padding-left:18px;line-height:1.5}
 .rd h3 small{text-transform:none;letter-spacing:0;color:var(--mute);font-weight:500;margin-left:6px}
 .match{padding:10px 12px;border-bottom:1px solid #efead9;display:grid;gap:8px}
 .match:last-child{border-bottom:0}
-.line{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:6px}
+.line{display:grid;grid-template-columns:1fr 50px 14px 50px 1fr;align-items:center;gap:6px}
 .pl{font-size:15px;font-weight:600;overflow-wrap:anywhere;line-height:1.2;min-width:0}
 .pl.a{text-align:right}
 .pl.w{color:var(--win)}
-.x{color:var(--mute);font-size:13px}
-input[type=number]{width:50px;padding:8px 2px;text-align:center;font:700 18px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1px solid #cfc9b3;border-radius:8px;background:#fff;-moz-appearance:textfield;color:var(--ink)}
+.x{color:var(--mute);font-size:13px;text-align:center}
+input[type=number]{width:100%;min-width:0;padding:8px 2px;text-align:center;font:700 18px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1px solid #cfc9b3;border-radius:8px;background:#fff;-moz-appearance:textfield;color:var(--ink)}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-input[type=date]{width:150px;padding:5px 6px;text-align:center;border:1px solid #cfc9b3;border-radius:8px;background:#fff;font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);max-width:100%}
+input[type=date]{width:126px;padding:5px 4px;text-align:center;border:1px solid #cfc9b3;border-radius:8px;background:#fff;font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);max-width:100%}
 input:disabled{background:#f3f0e4;color:var(--ink);opacity:1;border-color:#e4dfcf}
-.meta{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.meta label.st{display:flex;align-items:center;justify-content:center;gap:6px}
+.drow{display:flex;justify-content:center}
+.match .st{text-align:center}
+.st:empty{display:none}
 .st{font-size:12px;color:var(--mute)}
 .st.ok{color:var(--win);font-weight:600}
 .st.bad{color:var(--bad);font-weight:600}
@@ -344,13 +345,11 @@ function buildMatchRow(scope,id,a,b){
   function num(f,lab){var i=el("input");i.type="number";i.min="0";i.inputMode="numeric";i.dataset.f=f;i.dataset.s=scope;i.dataset.id=id;i.setAttribute("aria-label",lab);return i;}
   var ia=num("a","Placar do jogador da esquerda"),ib=num("b","Placar do jogador da direita");
   line.appendChild(pa);line.appendChild(ia);line.appendChild(el("span","x","×"));line.appendChild(ib);line.appendChild(pb);
-  var meta=el("div","meta");
-  var lab=el("label","st","Data: ");
-  var d=el("input");d.type="date";d.dataset.f="d";d.dataset.s=scope;d.dataset.id=id;
-  lab.appendChild(d);
-  var st=el("span","st");
-  meta.appendChild(lab);meta.appendChild(st);
-  wrap.appendChild(meta);wrap.appendChild(line);
+  var meta=el("div","drow");
+  var d=el("input");d.type="date";d.dataset.f="d";d.dataset.s=scope;d.dataset.id=id;d.setAttribute("aria-label","Data do jogo");
+  meta.appendChild(d);
+  var st=el("div","st");
+  wrap.appendChild(meta);wrap.appendChild(line);wrap.appendChild(st);
   return {root:wrap,pa:pa,pb:pb,ia:ia,ib:ib,d:d,st:st,a:a,b:b};
 }
 function buildRounds(){
@@ -393,7 +392,7 @@ function drawMatches(){
     o.pb.className="pl b"+(r&&r.w===1?" w":"");
     if(r){o.st.className="st ok";o.st.textContent="Vitória de "+nm(r.w===0?o.a:o.b);}
     else if(isNum(e.a)&&isNum(e.b)&&e.a===e.b){o.st.className="st bad";o.st.textContent="Empate não é permitido";}
-    else{o.st.className="st";o.st.textContent="Pendente";}
+    else{o.st.className="st";o.st.textContent="";}
   });
   applyFilter();
 }
@@ -444,7 +443,7 @@ function drawKO(){
     else if(stale){o.st.className="st bad";o.st.textContent="Confronto mudou: lance o placar de novo";}
     else if(!groupDone){o.st.className="st";o.st.textContent="Aguardando a primeira fase";}
     else if(!pr){o.st.className="st";o.st.textContent="Aguardando as semifinais";}
-    else{o.st.className="st";o.st.textContent="Pendente";}
+    else{o.st.className="st";o.st.textContent="";}
   });
   var pod=$("podium"),champ=$("champ"),p=podioNow();
   if(p){
