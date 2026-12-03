@@ -162,7 +162,7 @@ footer{max-width:760px;margin:0 auto;padding:0 14px 30px;font-size:12px;color:va
         <li><b>Semifinais:</b> vence quem ganhar <b>5 partidas</b> primeiro.</li>
         <li><b>Final:</b> vence quem ganhar <b>7 partidas</b> primeiro.</li>
         <li><b>Disputa do 3º lugar:</b> vence quem ganhar 5 partidas primeiro.</li>
-        <li>Jogo terminado fica travado. O administrador só edita informando a senha.</li>
+        <li>O jogo só é travado quando o placar está finalizado e a data foi preenchida. Depois disso, o administrador só edita informando a senha.</li>
         <li>Cada vitória vale <b>3 pontos</b>; derrota vale 0. Empate de placar não é aceito.</li>
         <li>Desempate: 1º saldo de frames (placar), 2º frames pró, 3º ordem alfabética.</li>
         <li>Os 4 melhores jogam as semifinais: 1º × 4º e 2º × 3º.</li>
@@ -302,7 +302,9 @@ function res(e,t){
 }
 function isFinished(scope,id){
   var c=cur();if(!c)return false;
-  return scope==="m"?!!res(c.m[id],3):!!koRes(id);
+  if(scope==="m"){var e=c.m[id];return !!(e&&e.d&&res(e,3));}
+  var k=c.k[id];
+  return !!(k&&k.d&&koRes(id));
 }
 function koFresh(id){
   var c=cur(),e=c&&c.k[id],pr=pairs[id];
@@ -456,17 +458,17 @@ function setVal(inp,v){
 function drawMatches(){
   var c=cur(),ed=editable();
   Object.keys(matchEls).forEach(function(k){
-    var o=matchEls[k],e=(c&&c.m[k])||{},r=res(e,3),lk=!!r&&!unlocked["m:"+k];
+    var o=matchEls[k],e=(c&&c.m[k])||{},r=res(e,3),closed=!!r&&!!e.d,lk=closed&&!unlocked["m:"+k];
     setVal(o.ia,e.a);setVal(o.ib,e.b);setVal(o.d,e.d);
     o.ia.disabled=o.ib.disabled=o.d.disabled=!ed||lk;
     o.pa.className="pl a"+(r&&r.w===0?" w":"");
     o.pb.className="pl b"+(r&&r.w===1?" w":"");
-    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vitória de "+nm(r.w===0?o.a:o.b);}
+    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vitória de "+nm(r.w===0?o.a:o.b)+(e.d?"":" · falta a data para travar");}
     else if(scoreState(e,3)==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a 3";}
     else if(scoreState(e,3)==="andamento"){o.st.className="st and";o.st.textContent="Em andamento";}
     else{o.st.className="st";o.st.textContent="";}
     paint(o,scoreState(e,3));
-    lockUI(o,!!r);
+    lockUI(o,closed);
   });
   applyFilter();
 }
@@ -506,13 +508,13 @@ function drawKO(){
     o.pa.textContent=pr?nm(pr[0]):"A definir";
     o.pb.textContent=pr?nm(pr[1]):"A definir";
     setVal(o.ia,fresh?e.a:null);setVal(o.ib,fresh?e.b:null);setVal(o.d,e.d);
-    var r=koRes(k.id),lk=!!r&&!unlocked["k:"+k.id];
+    var r=koRes(k.id),closed=!!r&&!!e.d,lk=closed&&!unlocked["k:"+k.id];
     o.ia.disabled=o.ib.disabled=!(ed&&groupDone&&!!pr)||lk;
     o.d.disabled=!ed||lk;
     o.pa.className="pl a"+(r&&r.w===pr[0]?" w":"");
     o.pb.className="pl b"+(r&&r.w===pr[1]?" w":"");
     var stale=pr&&!fresh&&e&&(isNum(e.a)||isNum(e.b));
-    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vencedor: "+nm(r.w);}
+    if(r){o.st.className="st ok";o.st.textContent="Finalizada · vencedor: "+nm(r.w)+(e.d?"":" · falta a data para travar");}
     else if(fresh&&scoreState(e,KO_T[k.id])==="invalido"){o.st.className="st bad";o.st.textContent="Placar inválido: vence quem chegar a "+KO_T[k.id];}
     else if(fresh&&scoreState(e,KO_T[k.id])==="andamento"){o.st.className="st and";o.st.textContent="Em andamento";}
     else if(stale){o.st.className="st bad";o.st.textContent="Confronto mudou: lance o placar de novo";}
@@ -520,7 +522,7 @@ function drawKO(){
     else if(!pr){o.st.className="st";o.st.textContent="Aguardando as semifinais";}
     else{o.st.className="st";o.st.textContent="";}
     paint(o,fresh?scoreState(e,KO_T[k.id]):"vazio");
-    lockUI(o,!!r);
+    lockUI(o,closed);
   });
   var pod=$("podium"),champ=$("champ"),p=podioNow();
   if(p){
